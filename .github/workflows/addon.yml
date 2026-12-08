@@ -19,14 +19,17 @@ jobs:
       name: github-pages
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
       - run: node build.mjs
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
+
       - uses: actions/deploy-pages@v4
-      
