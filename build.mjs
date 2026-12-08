@@ -28,6 +28,10 @@ async function fromList(file) {
     id: show.external_ids?.imdb_id || `tmdb:${show.id}`,
     type: "series",
     name: show.name,
+    // Better Posters usa el ID de IMDb; sin ese ID, queda el póster de TMDB
+    poster: show.external_ids?.imdb_id
+      ? `https://btttr.cc/poster/imdb/poster-default/${show.external_ids.imdb_id}.jpg`
+      : img(show.poster_path, "w500"),
     background: img(show.backdrop_path, "w1280"),
     description: show.overview,
     releaseInfo: show.first_air_date?.slice(0, 4),
@@ -37,7 +41,7 @@ async function fromList(file) {
 await mkdir("public/catalog/series", { recursive: true });
 await save("public/manifest.json", {
   id: "com.eliass77l.series.tmdb",
-  version: "1.3.0",
+  version: "1.4.0",
   name: "Serializd Popular",
   description: "Lista popular de Serializd",
   resources: ["catalog"],
