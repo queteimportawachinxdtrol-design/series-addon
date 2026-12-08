@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const KEY = process.env.TMDB_KEY;
 if (!KEY) throw new Error("Falta el secreto TMDB_KEY");
@@ -14,43 +14,35 @@ async function tmdb(path, params = {}) {
 const img = (p, size) => (p ? `https://image.tmdb.org/t/p/${size}${p}` : undefined);
 const save = (file, data) => writeFile(file, JSON.stringify(data));
 
-async function toMetas(shows) {
-  return Promise.all(
-    shows.slice(0, 20).map(async (show) => {
-      const ids = await tmdb(`/tv/${show.id}/external_ids`);
-      return {
-        id: ids.imdb_id || `tmdb:${show.id}`,
-        type: "series",
-        name: show.name,
-        poster: img(show.poster_path, "w500"),
-        background: img(show.backdrop_path, "w1280"),
-        description: show.overview,
-        releaseInfo: show.first_air_date?.slice(0, 4),
-      };
-    })
-  );
+// Lista guardada a mano desde Serializd: solo cambia si actualizás serializd.json
+async function fromList(file) {
+  const ids = JSON.parse(await readFile(file, "utf8"));
+  const shows = [];
+  for (let i = 0; i < ids.length; i += 20) {
+    const batch = ids.slice(i, i + 20).map((id) =>
+      tmdb(`/tv/${id}`, { language: "es-MX", append_to_response: "external_ids" }).catch(() => null)
+    );
+    shows.push(...(await Promise.all(batch)));
+  }
+  return shows.filter(Boolean).map((show) => ({
+    id: show.external_ids?.imdb_id || `tmdb:${show.id}`,
+    type: "series",
+    name: show.name,
+    poster: img(show.poster_path, "w500"),
+    background: img(show.backdrop_path, "w1280"),
+    description: show.overview,
+    releaseInfo: show.first_air_date?.slice(0, 4),
+  }));
 }
-
-const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-const popular = await tmdb("/trending/tv/week", { language: "es-MX" });
-const anticipated = await tmdb("/discover/tv", {
-  language: "es-MX",
-  "first_air_date.gte": tomorrow,
-  sort_by: "popularity.desc",
-});
 
 await mkdir("public/catalog/series", { recursive: true });
 await save("public/manifest.json", {
   id: "com.eliass77l.series.tmdb",
-  version: "1.0.0",
-  name: "Series de la semana",
-  description: "Populares y esperadas, con datos de TMDB",
+  version: "1.2.0",
+  name: "Serializd Popular",
+  description: "Lista popular de Serializd",
   resources: ["catalog"],
   types: ["series"],
-  catalogs: [
-    { type: "series", id: "popular", name: "Popular this week" },
-    { type: "series", id: "anticipated", name: "Anticipated" },
-  ],
+  catalogs: [{ type: "series", id: "serializd", name: "Popular en Serializd" }],
 });
-await save("public/catalog/series/popular.json", { metas: await toMetas(popular.results) });
-await save("public/catalog/series/anticipated.json", { metas: await toMetas(anticipated.results) });
+await save("public/catalog/series/serializd.json", { metas: await fromList("serializd.json") });
