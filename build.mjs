@@ -41,11 +41,15 @@ async function fromList(file) {
 await mkdir("public/catalog/series", { recursive: true });
 await save("public/manifest.json", {
   id: "com.eliass77l.series.tmdb",
-  version: "1.5.0",
-  name: "Serializd Popular",
-  description: "Lista popular de Serializd",
+  version: "1.6.0",
+  name: "Serializd",
+  description: "Listas de Serializd",
   resources: ["catalog"],
   types: ["series"],
-  catalogs: [{ type: "series", id: "serializd", name: "Popular en Serializd" }],
+  catalogs: [
+    { type: "series", id: "serializd", name: "Popular en Serializd" },
+    { type: "series", id: "top", name: "Mejor puntuadas en Serializd" },
+  ],
 });
 await save("public/catalog/series/serializd.json", { metas: await fromList("serializd.json") });
+await save("public/catalog/series/top.json", { metas: await fromList("top.json") });
